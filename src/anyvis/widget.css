@@ -1,0 +1,64 @@
+.anyvis-container {
+    width: 100%;
+    /* Default height is handled via JS, but we add resize */
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background-color: #ffffff;
+    position: relative;
+    overflow: hidden;
+    resize: vertical;
+    min-height: 200px;
+}
+
+.anyvis-network {
+    width: 100%;
+    height: 100%;
+    outline: none;
+}
+
+.anyvis-tooltip {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid #ccc;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    border-radius: 6px;
+    padding: 10px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    color: #333;
+    max-width: 300px;
+    z-index: 10;
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+    transition: opacity 0.1s ease-in-out;
+}
+
+.anyvis-tooltip strong { color: #111; }
+.anyvis-tooltip .metadata {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed #ddd;
+    font-size: 12px;
+}
+.anyvis-tooltip .metadata em {
+    color: #666;
+    font-style: normal;
+    font-weight: 600;
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+    .anyvis-container {
+        border-color: #444;
+        background-color: #1e1e1e;
+    }
+    .anyvis-tooltip {
+        background: rgba(40, 40, 40, 0.95);
+        border-color: #555;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        color: #eee;
+    }
+    .anyvis-tooltip strong { color: #fff; }
+    .anyvis-tooltip .metadata { border-top-color: #555; }
+    .anyvis-tooltip .metadata em { color: #aaa; }
+}
