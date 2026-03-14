@@ -1,6 +1,6 @@
 import pytest
 import networkx as nx
-from src.anyvis.widget import AnyVisWidget
+from anyvis.widget import AnyVisWidget
 
 
 def test_anyvis_widget_initialization():
@@ -11,6 +11,16 @@ def test_anyvis_widget_initialization():
     assert widget.size_by_degree is False
     assert widget.default_shape == "dot"
     assert widget.height == 600
+    assert widget.selected_node == ""
+    assert widget.is_stabilizing is True
+    assert "SectionHeader" in widget.group_colors
+
+
+def test_from_networkx_validation():
+    widget = AnyVisWidget()
+    widget.from_networkx(None)
+    assert widget.nodes == []
+    assert widget.edges == []
 
 
 def test_from_networkx():

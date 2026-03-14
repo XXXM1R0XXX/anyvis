@@ -4,7 +4,6 @@ import { DataSet } from "https://esm.sh/vis-data@7.1.9/standalone/esm/vis-data.m
 export function render({ model, el }) {
     const container = document.createElement("div");
     container.classList.add("anyvis-container");
-    // Apply initial height from python model
     container.style.height = `${model.get("height")}px`;
     
     const networkDiv = document.createElement("div");
@@ -13,9 +12,20 @@ export function render({ model, el }) {
     const tooltip = document.createElement("div");
     tooltip.classList.add("anyvis-tooltip");
     tooltip.style.display = "none";
+
+    const loadingOverlay = document.createElement("div");
+    loadingOverlay.classList.add("anyvis-loading-overlay");
+    loadingOverlay.innerHTML = ``;
     
+    const fitButton = document.createElement("button");
+    fitButton.classList.add("anyvis-fit-button");
+    fitButton.innerHTML = "Fit View";
+    fitButton.onclick = () => network && network.fit();
+
     container.appendChild(networkDiv);
     container.appendChild(tooltip);
+    container.appendChild(loadingOverlay);
+    container.appendChild(fitButton);
     el.appendChild(container);
 
     const nodesData = new DataSet();
@@ -56,9 +66,8 @@ export function render({ model, el }) {
                 ...n,
                 group: n.node_type,
                 label: n.label || n.id,
-                shape: n.shape || defaultShape // use node specific shape, or fallback to default
+                shape: n.shape || defaultShape
             };
-            
             if (sizeByDegree) {
                 node.value = degrees[n.id] || 1;
             } else {
@@ -82,6 +91,11 @@ export function render({ model, el }) {
         edgesData.add(formatEdges(pEdges));
 
         const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const groupColors = model.get("group_colors") || {};
+        const groups = {};
+        for (const [name, color] of Object.entries(groupColors)) {
+            groups[name] = { color: color };
+        }
 
         const options = {
             nodes: {
@@ -101,15 +115,36 @@ export function render({ model, el }) {
                 dragView: true,
                 dragNodes: true
             },
-            groups: {
-                SectionHeader: { color: { background: "#ff9999", border: "#cc0000" } },
-                Chunk: { color: { background: "#99ccff", border: "#0066cc" } },
-                LegalEntity: { color: { background: "#99ff99", border: "#00cc00" } },
-                Default: { color: { background: "#cccccc", border: "#888888" } }
-            }
+            groups: groups
         };
 
         network = new Network(networkDiv, { nodes: nodesData, edges: edgesData }, options);
+
+        network.on("startStabilizing", () => {
+            model.set("is_stabilizing", true);
+            model.save_changes();
+            loadingOverlay.style.display = "flex";
+        });
+
+        network.on("stabilized", () => {
+            model.set("is_stabilizing", false);
+            model.save_changes();
+            loadingOverlay.style.display = "none";
+        });
+
+        network.on("selectNode", (params) => {
+            if (params.nodes.length > 0) {
+                model.set("selected_node", params.nodes[0]);
+            } else {
+                model.set("selected_node", "");
+            }
+            model.save_changes();
+        });
+
+        network.on("deselectNode", () => {
+            model.set("selected_node", "");
+            model.save_changes();
+        });
 
         network.on("hoverNode", function (params) {
             const nodeId = params.node;
@@ -180,20 +215,37 @@ export function render({ model, el }) {
     initNetwork();
 
     const updateNodes = () => {
-        nodesData.update(formatNodes(model.get("nodes") || [], model.get("edges") || [], model.get("size_by_degree"), model.get("default_shape")));
+        const pNodes = model.get("nodes") || [];
+        const pEdges = model.get("edges") || [];
+        const sizeByDegree = model.get("size_by_degree");
+        const defaultShape = model.get("default_shape");
+        
+        const formatted = formatNodes(pNodes, pEdges, sizeByDegree, defaultShape);
+        const currentIds = new Set(formatted.map(n => n.id));
+        const idsToRemove = nodesData.getIds().filter(id => !currentIds.has(id));
+        
+        nodesData.remove(idsToRemove);
+        nodesData.update(formatted);
     };
 
-    model.on("change:nodes", updateNodes);
-    model.on("change:default_shape", updateNodes);
-    model.on("change:size_by_degree", updateNodes);
-
-    model.on("change:edges", () => {
+    const updateEdges = () => {
         const pEdges = model.get("edges") || [];
-        edgesData.update(formatEdges(pEdges));
+        const formatted = formatEdges(pEdges);
+        const currentIds = new Set(formatted.map(e => e.id));
+        const idsToRemove = edgesData.getIds().filter(id => !currentIds.has(id));
+        
+        edgesData.remove(idsToRemove);
+        edgesData.update(formatted);
+        
         if (model.get("size_by_degree")) {
             updateNodes();
         }
-    });
+    };
+
+    model.on("change:nodes", updateNodes);
+    model.on("change:edges", updateEdges);
+    model.on("change:default_shape", updateNodes);
+    model.on("change:size_by_degree", updateNodes);
 
     model.on("change:physics_config", () => {
         if (network) network.setOptions({ physics: model.get("physics_config") });
@@ -201,6 +253,17 @@ export function render({ model, el }) {
     
     model.on("change:height", () => {
         container.style.height = `${model.get("height")}px`;
+    });
+
+    model.on("change:group_colors", () => {
+        if (network) {
+            const groupColors = model.get("group_colors") || {};
+            const groups = {};
+            for (const [name, color] of Object.entries(groupColors)) {
+                groups[name] = { color: color };
+            }
+            network.setOptions({ groups: groups });
+        }
     });
 
     return () => {

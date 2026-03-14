@@ -19,18 +19,37 @@ class AnyVisWidget(anywidget.AnyWidget):
     default_shape = traitlets.Unicode("dot").tag(sync=True)
     height = traitlets.Int(600).tag(sync=True)
 
+    # Selection and Status
+    selected_node = traitlets.Unicode("").tag(sync=True)
+    is_stabilizing = traitlets.Bool(True).tag(sync=True)
+
+    # Dynamic styling
+    group_colors = traitlets.Dict(
+        default_value={
+            "SectionHeader": {"background": "#ff9999", "border": "#cc0000"},
+            "Chunk": {"background": "#99ccff", "border": "#0066cc"},
+            "LegalEntity": {"background": "#99ff99", "border": "#00cc00"},
+            "Default": {"background": "#cccccc", "border": "#888888"},
+        }
+    ).tag(sync=True)
+
     def from_networkx(self, G: nx.Graph):
         """
         Parses a NetworkX Graph and populates nodes and edges traitlets.
         Supports 'label', 'node_type', and 'shape' attributes.
         Everything else goes to 'metadata'.
         """
+        if G is None:
+            self.nodes = []
+            self.edges = []
+            return
+
         parsed_nodes = []
         for n, attr in G.nodes(data=True):
             node_data = {
                 "id": str(n),
-                "label": attr.get("label", str(n)),
-                "node_type": attr.get("node_type", "Default"),
+                "label": str(attr.get("label", n)),
+                "node_type": str(attr.get("node_type", "Default")),
                 "shape": attr.get("shape", None),  # Allow individual shape overrides
                 "metadata": {
                     k: v
@@ -45,7 +64,7 @@ class AnyVisWidget(anywidget.AnyWidget):
             edge_data = {
                 "source": str(u),
                 "target": str(v),
-                "label": attr.get("label", ""),
+                "label": str(attr.get("label", "")),
                 "metadata": {k: v for k, v in attr.items() if k != "label"},
             }
             parsed_edges.append(edge_data)
