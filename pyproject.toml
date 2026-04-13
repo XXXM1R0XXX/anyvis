@@ -11,17 +11,22 @@ dependencies = [
     "traitlets",
 ]
 
-[project.scripts]
-anyvis = "anyvis.widget:AnyVisWidget"
-
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/anyvis"]
+artifacts = ["src/anyvis/static/"]
 
 [dependency-groups]
 dev = [
     "pytest>=9.0.2",
+    "ruff>=0.11.0",
 ]
+
+[tool.ruff]
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]

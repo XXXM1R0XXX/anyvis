@@ -7,3 +7,4 @@ build/
 .ruff_cache/
 __marimo__/
 .agents/
+node_modules/

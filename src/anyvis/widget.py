@@ -1,12 +1,13 @@
-import anywidget
-import traitlets
 import pathlib
+
+import anywidget
 import networkx as nx
+import traitlets
 
 
 class AnyVisWidget(anywidget.AnyWidget):
-    _esm = pathlib.Path(__file__).parent / "widget.js"
-    _css = pathlib.Path(__file__).parent / "widget.css"
+    _esm = pathlib.Path(__file__).parent / "static" / "widget.js"
+    _css = pathlib.Path(__file__).parent / "static" / "widget.css"
 
     nodes = traitlets.List(traitlets.Dict()).tag(sync=True)
     edges = traitlets.List(traitlets.Dict()).tag(sync=True)
@@ -24,14 +25,7 @@ class AnyVisWidget(anywidget.AnyWidget):
     is_stabilizing = traitlets.Bool(True).tag(sync=True)
 
     # Dynamic styling
-    group_colors = traitlets.Dict(
-        default_value={
-            "SectionHeader": {"background": "#ff9999", "border": "#cc0000"},
-            "Chunk": {"background": "#99ccff", "border": "#0066cc"},
-            "LegalEntity": {"background": "#99ff99", "border": "#00cc00"},
-            "Default": {"background": "#cccccc", "border": "#888888"},
-        }
-    ).tag(sync=True)
+    group_colors = traitlets.Dict(default_value={}).tag(sync=True)
 
     def from_networkx(self, G: nx.Graph):
         """
