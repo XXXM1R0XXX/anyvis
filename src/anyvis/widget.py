@@ -50,11 +50,12 @@ class AnyVisWidget(anywidget.AnyWidget):
                 "id": str(n),
                 "label": str(attr.get("label", n)),
                 "node_type": str(attr.get("node_type", "Default")),
-                "shape": attr.get("shape", None),  # Allow individual shape overrides
+                "shape": attr.get("shape", None),
+                "color": attr.get("color", None),
                 "metadata": {
                     k: v
                     for k, v in attr.items()
-                    if k not in ["label", "node_type", "shape"]
+                    if k not in ["label", "node_type", "shape", "color"]
                 },
             }
             parsed_nodes.append(node_data)
@@ -65,7 +66,10 @@ class AnyVisWidget(anywidget.AnyWidget):
                 "source": str(u),
                 "target": str(v),
                 "label": str(attr.get("label", "")),
-                "metadata": {k: v for k, v in attr.items() if k != "label"},
+                "color": attr.get("color", None),
+                "metadata": {
+                    k: v for k, v in attr.items() if k not in ["label", "color"]
+                },
             }
             parsed_edges.append(edge_data)
 

@@ -55,3 +55,51 @@ def test_from_networkx():
     assert set([edge["source"], edge["target"]]) == {"1", "2"}
     assert edge["label"] == "REFERENCES"
     assert edge["metadata"] == {"weight": 0.5}
+
+
+def test_node_color_string():
+    G = nx.Graph()
+    G.add_node("a", label="A", node_type="Chunk", color="#ff0000")
+    widget = AnyVisWidget()
+    widget.from_networkx(G)
+    node = widget.nodes[0]
+    assert node["color"] == "#ff0000"
+    assert "color" not in node["metadata"]
+
+
+def test_node_color_dict():
+    G = nx.Graph()
+    G.add_node(
+        "a",
+        label="A",
+        node_type="Chunk",
+        color={"background": "#ff0000", "border": "#990000"},
+    )
+    widget = AnyVisWidget()
+    widget.from_networkx(G)
+    node = widget.nodes[0]
+    assert node["color"] == {"background": "#ff0000", "border": "#990000"}
+    assert "color" not in node["metadata"]
+
+
+def test_edge_color():
+    G = nx.Graph()
+    G.add_node(1, label="N1")
+    G.add_node(2, label="N2")
+    G.add_edge(1, 2, label="E", color="#00ff00")
+    widget = AnyVisWidget()
+    widget.from_networkx(G)
+    edge = widget.edges[0]
+    assert edge["color"] == "#00ff00"
+    assert "color" not in edge["metadata"]
+
+
+def test_no_color_stays_out_of_metadata():
+    G = nx.Graph()
+    G.add_node("a", label="A", text="hello")
+    widget = AnyVisWidget()
+    widget.from_networkx(G)
+    node = widget.nodes[0]
+    assert node["color"] is None
+    assert "color" not in node["metadata"]
+    assert node["metadata"] == {"text": "hello"}

@@ -42,13 +42,17 @@ export function render({ model, el }) {
     });
 
     function formatEdges(pythonEdges) {
-        return pythonEdges.map((e, index) => ({
-            ...e,
-            id: e.id || `edge-${e.source}-${e.target}-${index}`,
-            from: e.source,
-            to: e.target,
-            label: e.label || undefined,
-        }));
+        return pythonEdges.map((e, index) => {
+            const edge = {
+                ...e,
+                id: e.id || `edge-${e.source}-${e.target}-${index}`,
+                from: e.source,
+                to: e.target,
+                label: e.label || undefined,
+            };
+            if (!edge.color) delete edge.color;
+            return edge;
+        });
     }
 
     function formatNodes(pythonNodes, pythonEdges, sizeByDegree, defaultShape) {
@@ -68,6 +72,7 @@ export function render({ model, el }) {
                 label: n.label || n.id,
                 shape: n.shape || defaultShape
             };
+            if (!node.color) delete node.color;
             if (sizeByDegree) {
                 node.value = degrees[n.id] || 1;
             } else {
